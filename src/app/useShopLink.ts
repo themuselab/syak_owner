@@ -46,10 +46,5 @@ export function useShopLink() {
     if (link.isError) link.reset();
   }
 
-  async function otherAccount() {
-    await logout();
-    nav('/login', { replace: true });
-  }
-
-  return { code, changeCode, submit, busy, err, otherAccount };
+  return { code, changeCode, submit, busy, err, otherAccount: logout };
 }

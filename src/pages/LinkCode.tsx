@@ -1,4 +1,5 @@
-import { useNavigate } from 'react-router-dom';
+import { Navigate, useNavigate } from 'react-router-dom';
+import { useAuth } from '@/app/auth';
 import { ArrowLeft } from 'lucide-react';
 import { openInquiryForm } from '@/lib/inquiry';
 import { PartnerAuthPage } from '@/components/layout/PartnerPage';
@@ -8,7 +9,10 @@ import { useShopLink } from '@/app/useShopLink';
 
 export function LinkCode() {
   const nav = useNavigate();
+  const { shopLinked } = useAuth();
   const { code, changeCode, submit, busy, err, otherAccount } = useShopLink();
+
+  if (shopLinked) return <Navigate to="/dashboard" replace />;
 
   return (
     <PartnerAuthPage>
@@ -40,7 +44,7 @@ export function LinkCode() {
       )}
 
       <button type="button" onClick={() => nav('/apply')} className="mt-5 w-full rounded-xl outline-action p-3">코드 없이 파트너샵 신청하기</button>
-      <button className="primary flex justify-center disabled:opacity-50" onClick={() => submit()} disabled={code.length !== CODE_LENGTH || busy}>
+      <button className="primary flex justify-center disabled:opacity-50" onClick={() => submit()} disabled={code.length !== CODE_LENGTH || code.includes(' ') || busy}>
         {busy ? <Spinner className="h-4 w-4" /> : '연동하기'}
       </button>
     </PartnerAuthPage>

@@ -5,10 +5,6 @@
   --partner-muted: #adb5bd;
   --partner-accent: #ffa8c2;
   --partner-line: #495057;
-  --partner-kakao: #fee500;
-  --partner-kakao-ink: #191600;
-  --partner-naver: #03c75a;
-  --partner-apple: #000;
   --partner-white: #fff;
   --pink: #d23e6a;
   --edge: #41474d;
@@ -311,23 +307,6 @@
 .partner-auth header { margin-bottom: 0; }
 .partner-auth .hint { color: var(--partner-muted); }
 .partner-auth .help { color: var(--partner-accent); }
-.partner-auth .social {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  width: 100%;
-  min-height: 50px;
-  border-radius: 14px;
-  font-weight: 700;
-  color: var(--partner-white);
-}
-.partner-auth .social[data-provider="apple"] { background: var(--partner-apple); }
-.partner-auth .social[data-provider="naver"] { background: var(--partner-naver); }
-.partner-auth .social[data-provider="kakao"] {
-  background: var(--partner-kakao);
-  color: var(--partner-kakao-ink);
-}
 .partner-auth button:disabled { opacity: .55; }
 .partner-auth .code-row input {
   min-width: 0;

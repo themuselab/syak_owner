@@ -1,7 +1,7 @@
 import { createContext, useContext, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Navigate, useLocation } from 'react-router-dom';
-import { api, memberMode, type OwnerMe } from '@/lib/api';
+import { api, ApiError, memberMode, type OwnerMe } from '@/lib/api';
 import { FullSpinner } from '@/components/ui/Spinner';
 
 interface AuthState {
@@ -18,11 +18,15 @@ const Ctx = createContext<AuthState | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const qc = useQueryClient();
-  const { data, isLoading } = useQuery({
+  const { pathname } = useLocation();
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ownerKey,
     queryFn: async () => {
       const before = qc.getQueryData<OwnerMe | null>(ownerKey);
-      const current = await api.auth.me().catch(() => null);
+      const current = await api.auth.me().catch(error => {
+        if (error instanceof ApiError && error.status === 401) return null;
+        throw error;
+      });
       if (
         before &&
         (before.id !== current?.id || before.shopId !== current?.shopId)
@@ -45,6 +49,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     refetchInterval: 30000,
   });
 
+  if (isError && data === undefined && pathname !== '/' && !pathname.startsWith('/oauth/')) {
+    return <main className="partner flex min-h-screen flex-col items-center justify-center gap-4">
+      <div role="alert">로그인 상태를 확인할 수 없어요.</div>
+      <button type="button" className="underline" onClick={() => void refetch()}>다시 시도</button>
+    </main>;
+  }
   const me = data ?? null;
   const value: AuthState = {
     me,
@@ -52,17 +62,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     shopLinked: !!me?.shopId,
     loading: isLoading,
     refresh: async () => {
+      // An anonymous lookup started before the OAuth callback may still be in flight.
+      await qc.cancelQueries({ queryKey: ownerKey });
       await qc.invalidateQueries({ queryKey: ownerKey });
     },
     logout: async () => {
-      await api.auth.logout().catch(() => {});
-      if (memberMode) {
-        location.replace('/login');
-        return;
+      try {
+        await api.auth.logout();
+      } catch (error) {
+        if (!(error instanceof ApiError && error.status === 401)) {
+          window.alert('로그아웃을 완료하지 못했어요. 연결을 확인하고 다시 시도해 주세요.');
+          return;
+        }
       }
       qc.clear();
-      qc.setQueryData(ownerKey, null);
-      await qc.invalidateQueries();
+      location.replace('/login');
     },
   };
 
@@ -96,6 +110,6 @@ export function RequireAuth({
 export function RedirectIfReady({ children }: { children: ReactNode }) {
   const { isAuthed, shopLinked, loading } = useAuth();
   if (loading) return <FullSpinner />;
-  if (isAuthed && shopLinked) return <Navigate to="/dashboard" replace />;
+  if (isAuthed) return <Navigate to={shopLinked ? '/dashboard' : '/link'} replace />;
   return <>{children}</>;
 }

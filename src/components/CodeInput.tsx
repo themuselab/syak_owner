@@ -22,7 +22,7 @@ export function CodeInput({ value, onChange, onComplete, error, disabled }: Prop
     if (ch && !CHARSET.test(ch)) return;
     const next = (value.padEnd(CODE_LENGTH).substring(0, i) + (ch || ' ') + value.padEnd(CODE_LENGTH).substring(i + 1)).replace(/\s+$/, '');
     const cleaned = next.replace(/\s/g, '');
-    onChange(cleaned);
+    onChange(next);
     if (ch && i < CODE_LENGTH - 1) refs.current[i + 1]?.focus();
     if (cleaned.length === CODE_LENGTH) onComplete?.(cleaned);
   }

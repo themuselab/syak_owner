@@ -1,19 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useMutation } from '@tanstack/react-query';
-import { startLogin } from '@/lib/social';
 import { useAuth } from '@/app/auth';
 import { api, ApiError, providers, type Provider } from '@/lib/api';
-import { redirectUriFor, consumeNaverState } from '@/lib/social';
+import { startLogin, redirectUriFor, consumeNaverState } from '@/lib/social';
 import { track } from '@/lib/analytics';
 
-
-
-/**
- * 소셜 로그인 콜백 — provider 인가 페이지에서 `/oauth/:provider?code=…` 로 복귀.
- * code를 백엔드(POST /owner/auth/:provider { code, redirect_uri })로 보내 세션(쿠키)을 받고,
- * 샵 연동 여부에 따라 /dashboard 또는 /link 로 이동.
- */
 export function useOwnerLogin() {
   const login = useMutation({ mutationFn: startLogin, retry: false });
   useEffect(() => {
@@ -25,6 +17,11 @@ export function useOwnerLogin() {
   return login;
 }
 
+/**
+ * 소셜 로그인 콜백 — provider 인가 페이지에서 `/oauth/:provider?code=…` 로 복귀.
+ * code를 백엔드(POST /owner/auth/:provider { code, redirect_uri })로 보내 세션(쿠키)을 받고,
+ * 샵 연동 여부에 따라 /dashboard 또는 /link 로 이동.
+ */
 export function useOwnerCallback() {
   const nav = useNavigate();
   const { refresh } = useAuth();

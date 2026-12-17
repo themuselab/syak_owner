@@ -1,3 +1,4 @@
+import { QueryError } from '@/components/ui/QueryError';
 import { useEffect, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { X, Plus } from 'lucide-react';
@@ -35,7 +36,7 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 
 function AccountForm() {
   const qc = useQueryClient();
-  const { data, isLoading } = useQuery({ queryKey: ['profile'], queryFn: api.profile.get });
+  const { data, isLoading, isError: failedToLoad, refetch: retryLoad } = useQuery({ queryKey: ['profile'], queryFn: api.profile.get });
   const [name, setName] = useState(''); const [phone, setPhone] = useState(''); const [email, setEmail] = useState('');
   const [msg, setMsg] = useState<string | null>(null);
 
@@ -50,6 +51,7 @@ function AccountForm() {
   });
 
   if (isLoading) return <PageSpinner />;
+  if (failedToLoad) return <QueryError retry={retryLoad} />;
 
   return (
     <div className="card max-w-xl p-6">

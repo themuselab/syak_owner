@@ -1,3 +1,4 @@
+import { QueryError } from '@/components/ui/QueryError';
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -25,11 +26,12 @@ export function Dashboard() {
     track('owner_dashboard_view', { owner_id: me.id });
   }, [me]);
 
-  const { data, isLoading } = useQuery({ queryKey: ['dashboard'], queryFn: api.dashboard.get });
+  const { data, isLoading, isError: failedToLoad, refetch: retryLoad } = useQuery({ queryKey: ['dashboard'], queryFn: api.dashboard.get });
 
-  if (isLoading || !data) return <PageSpinner />;
+  if (isLoading) return <PageSpinner />;
+  if (failedToLoad || !data) return <QueryError retry={retryLoad} />;
   const today = new Date(Date.now() + 9 * 3600e3);
-  const dateStr = `${today.getMonth() + 1}월 ${today.getDate()}일`;
+  const dateStr = `${today.getUTCMonth() + 1}월 ${today.getUTCDate()}일`;
 
   return (
     <div className="space-y-5">

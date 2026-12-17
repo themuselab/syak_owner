@@ -1,3 +1,4 @@
+import { consumerProviders, type ConsumerProvider } from '@/shared/consumer/socialProviders';
 if (location.pathname === '/dashboard' && new URLSearchParams(location.search).get('mode')==='member') {
   sessionStorage.setItem('syak.owner.mode','member');
   history.replaceState(history.state,'',location.pathname);
@@ -19,9 +20,18 @@ export async function request<T>(path: string, init?: RequestInit,retry=true): P
     credentials: 'include', // 인증은 HttpOnly 쿠키(syak_owner_*)
     headers: { 'Content-Type': 'application/json', ...(memberMode?{'X-Syak-Member':'1'}:{}), ...init?.headers },
   });
-  if(res.status===401 && retry && path.startsWith('/owner/') && !path.startsWith('/owner/auth/token') && !path.endsWith('/sign-out')){
-    refreshing ??=fetch(BASE+(memberMode?'/auth/token/refresh':'/owner/auth/token/refresh'),{credentials:'include',method:'POST'}).then(r=>r.ok).finally(()=>{refreshing=undefined});
-    if(await refreshing)return request(path,init,false);
+  // OAuth authorization codes are single-use. Only retry protected requests.
+  if (res.status === 401 && retry && path.startsWith('/owner/') &&
+      !path.startsWith('/owner/auth/token') && !providers.some(id => path === `/owner/auth/${id}`)) {
+    refreshing ??= fetch(BASE + (memberMode ? '/auth/token/refresh' : '/owner/auth/token/refresh'), {
+      credentials: 'include', method: 'POST',
+    }).then(response => {
+      if (!response.ok && ![401, 403].includes(response.status)) {
+        throw new ApiError(response.status, 'REFRESH_UNAVAILABLE', '로그인 상태를 확인할 수 없어요.');
+      }
+      return response.ok;
+    }).finally(() => { refreshing = undefined; });
+    if (await refreshing) return request(path, init, false);
   }
   if (!res.ok) {
     const body = (await res.json().catch(() => ({}))) as { code?: string; message?: string };
@@ -31,8 +41,8 @@ export async function request<T>(path: string, init?: RequestInit,retry=true): P
   return res.json() as Promise<T>;
 }
 
-export const providers = ['kakao', 'naver', 'apple'] as const;
-export type Provider = typeof providers[number];
+export const providers = consumerProviders.map(provider => provider.id);
+export type Provider = ConsumerProvider;
 
 export const api = {
   auth: {
@@ -60,11 +70,22 @@ export const api = {
   },
 
   dashboard: {
-    get: () => request<DashboardRes>('/owner/dashboard'),
+    get: async () => {
+      const result = await request<DashboardRes>('/owner/dashboard');
+      if (!result?.today || !result.week || !Array.isArray(result.views?.daily) ||
+          !Array.isArray(result.favorites?.recent) || !Array.isArray(result.recent)) {
+        throw new Error('매장 리포트 일부가 누락됐어요.');
+      }
+      return result;
+    },
   },
 
   slots: {
-    list: () => request<{ slots: OwnerSlot[] }>('/owner/slots'),
+    list: async () => {
+      const result = await request<{ slots: OwnerSlot[] }>('/owner/slots');
+      if (!Array.isArray(result?.slots)) throw new Error('빈자리 내역을 확인할 수 없어요.');
+      return result;
+    },
     create: (input: CreateSlotInput) =>
       request<OwnerSlot>('/owner/slots', { method: 'POST', body: JSON.stringify(input) }),
     update: (slotId: number, patch: UpdateSlotInput) =>

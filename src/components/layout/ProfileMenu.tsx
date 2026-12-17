@@ -27,7 +27,7 @@ export function ProfileMenu({ onClose }: { onClose: () => void }) {
         <Settings className="h-4 w-4 text-muted" /> 계정 설정
       </button>
       <button
-        onClick={async () => { onClose(); await logout(); nav('/login', { replace: true }); }}
+        onClick={async () => { onClose(); await logout(); }}
         className="flex w-full items-center gap-2 px-4 py-2.5 text-sm text-brand-600 hover:bg-brand-50"
       >
         <LogOut className="h-4 w-4" /> 로그아웃

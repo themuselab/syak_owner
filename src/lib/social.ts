@@ -1,3 +1,4 @@
+import { isAppleDevice } from '@/shared/consumer/socialProviders';
 /**
  * 웹 소셜 로그인 — OAuth authorize(redirect) 플로우.
  *   로그인 버튼 → provider 인가 페이지로 리다이렉트 → `/oauth/:provider?code=…` 로 복귀
@@ -100,5 +101,5 @@ export async function startLogin(provider: Provider): Promise<void> {
 export function isProviderVisible(provider: Provider) {
   if (provider !== 'apple') return true;
   return Boolean(APPLE_CLIENT_ID) &&
-    /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);
+    isAppleDevice();
 }

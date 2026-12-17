@@ -1,3 +1,4 @@
+import { QueryError } from '@/components/ui/QueryError';
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Plus, CheckCircle2, Pencil } from 'lucide-react';
@@ -18,7 +19,7 @@ const TABS: { key: 'all' | SlotStatus; label: string }[] = [
 const PAGE_SIZE = 12;
 
 export function History() {
-  const { data, isLoading } = useQuery({ queryKey: ['slots'], queryFn: api.slots.list });
+  const { data, isLoading, isError: failedToLoad, refetch: retryLoad } = useQuery({ queryKey: ['slots'], queryFn: api.slots.list });
   const [tab, setTab] = useState<'all' | SlotStatus>('all');
   const [page, setPage] = useState(1);
   const [edit, setEdit] = useState<OwnerSlot | null>(null);
@@ -35,6 +36,7 @@ export function History() {
   const rows = filtered.slice((cur - 1) * PAGE_SIZE, cur * PAGE_SIZE);
 
   if (isLoading) return <PageSpinner />;
+  if (failedToLoad) return <QueryError retry={retryLoad} />;
 
   return (
     <div className="space-y-4">

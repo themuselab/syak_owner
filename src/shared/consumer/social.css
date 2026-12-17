@@ -1,0 +1,10 @@
+@import './tokens.css';
+.consumer-social {height:50px;border:1px solid var(--syak-border);border-radius:var(--syak-radius);background:rgba(255,255,255,.025);display:flex;align-items:center;justify-content:center;gap:8px;font-weight:600;font-size:16px;}
+.consumer-social img {width:24px;height:24px;object-fit:contain;filter:brightness(0) invert(1);}
+.consumer-social:disabled {opacity:.5;cursor:wait;}
+@supports (backdrop-filter:blur(1px)) {
+  .consumer-social {backdrop-filter:blur(var(--syak-glass-blur));-webkit-backdrop-filter:blur(var(--syak-glass-blur));}
+}
+@media (prefers-reduced-transparency:reduce) {
+  .consumer-social {background:var(--syak-bg);backdrop-filter:none;-webkit-backdrop-filter:none;}
+}
