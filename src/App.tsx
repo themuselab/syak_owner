@@ -18,6 +18,10 @@ const qc = new QueryClient({
 
 // 청크 → 데이터 → 차트 청크 순의 워터폴 방지: 페이지 청크·대시보드 데이터·차트 청크를 동시에 시작.
 // (로그인+연동 후 처음 렌더될 때만 호출되므로 미인증 요청은 나가지 않음. 같은 queryKey라 useQuery가 이 결과를 재사용)
+const Apply = lazy(() => import('@/pages/Apply'));
+const Manage = lazy(() => import('@/pages/Manage'));
+const ShopPortfolio = lazy(() => import('@/pages/ShopPortfolio'));
+const PartnerHome = lazy(() => import('@/pages/PartnerHome'));
 const Dashboard = lazy(() => {
   void qc.prefetchQuery({ queryKey: ['dashboard'], queryFn: api.dashboard.get });
   void import('@/components/ViewsChart');
@@ -37,10 +41,14 @@ export function App() {
             <Route path="/" element={<Landing />} />
             <Route path="/login" element={<RedirectIfReady><Login /></RedirectIfReady>} />
             <Route path="/oauth/:provider" element={<OAuthCallback />} />
+            <Route path="/apply" element={<RequireAuth>{page(<Apply />)}</RequireAuth>} />
             <Route path="/link" element={<RequireAuth><LinkCode /></RequireAuth>} />
 
             <Route element={<RequireAuth needShop><AppLayout /></RequireAuth>}>
-              <Route path="/dashboard" element={page(<Dashboard />)} />
+              <Route path="/dashboard" element={page(<PartnerHome />)} />
+              <Route path="/manage" element={page(<Manage />)} />
+              <Route path="/portfolio" element={page(<ShopPortfolio />)} />
+              <Route path="/reports" element={page(<Dashboard />)} />
               <Route path="/history" element={page(<History />)} />
               <Route path="/settings" element={page(<Settings />)} />
             </Route>

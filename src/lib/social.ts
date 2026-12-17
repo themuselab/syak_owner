@@ -96,3 +96,9 @@ export async function startLogin(provider: Provider): Promise<void> {
       return redirectApple();
   }
 }
+
+export function isProviderVisible(provider: Provider) {
+  if (provider !== 'apple') return true;
+  return Boolean(APPLE_CLIENT_ID) &&
+    /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);
+}

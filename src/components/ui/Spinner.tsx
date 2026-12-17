@@ -15,7 +15,7 @@ export function PageSpinner() {
 
 export function FullSpinner() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-canvas">
+    <div className="flex min-h-screen items-center justify-center partner">
       <Spinner className="h-7 w-7 text-brand-400" />
     </div>
   );

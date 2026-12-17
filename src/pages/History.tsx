@@ -60,7 +60,7 @@ export function History() {
           <p className="py-16 text-center text-sm text-faint">등록한 내역이 없습니다.</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[640px] text-sm">
+            <table className="owner-slot-history w-full min-w-[640px] text-sm">
               <thead>
                 <tr className="text-left text-xs text-faint">
                   <th className="pb-2 font-medium">날짜</th><th className="pb-2 font-medium">시술</th>

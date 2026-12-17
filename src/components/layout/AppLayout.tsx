@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Bell, User } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { Logo } from '@/components/ui/Logo';
@@ -15,14 +15,17 @@ const NAV = [
 
 export function AppLayout() {
   const nav = useNavigate();
+  const location = useLocation();
   const [openBell, setOpenBell] = useState(false);
   const [openProfile, setOpenProfile] = useState(false);
 
   const { data: notif } = useQuery({
     queryKey: ['owner-notifications'],
     queryFn: api.notifications.list,
+    enabled: location.pathname !== '/dashboard',
     refetchInterval: 60_000,
   });
+  if (['/dashboard','/portfolio','/manage'].includes(location.pathname)) return <Outlet />;
   const unread = notif?.unread ?? 0;
 
   return (

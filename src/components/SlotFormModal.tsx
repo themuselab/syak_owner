@@ -1,6 +1,7 @@
+import { menus } from '@/pages/Manage';
 import { useEffect, useRef, useState } from 'react';
 import { Trash2 } from 'lucide-react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Modal } from '@/components/ui/Modal';
 import { Spinner } from '@/components/ui/Spinner';
 import { api, ApiError, type OwnerSlot } from '@/lib/api';
@@ -20,6 +21,13 @@ interface Props {
 
 export function SlotFormModal({ open, onClose, slot }: Props) {
   const qc = useQueryClient();
+  const shop = useQuery({ queryKey: ['shop'], queryFn: api.shop.get, enabled: open });
+  const prices = useQuery({queryKey:['prices'],queryFn:menus,enabled:open});
+  const configured = shop.data?.serviceItems ?? [];
+  const choices = configured.length ? configured : shop.data?.category === '헤어'
+    ? ['커트','펌','염색','클리닉'] : shop.data?.category === '반영구'
+    ? ['눈썹','아이라인','입술'] : shop.data?.category === '네일' ? SERVICES : [];
+  const services = [...new Set([...(prices.data??[]).map(p=>p.name), ...choices, ...(slot?.serviceItems ?? []), '기타'])];
   const editing = !!slot;
   const { me } = useAuth();
   const shopId = slot?.shopId ?? me?.shopId ?? null;
@@ -51,7 +59,10 @@ export function SlotFormModal({ open, onClose, slot }: Props) {
     setItems((cur) => cur.includes(s) ? cur.filter(x => x !== s) : [...cur, s]);
   }
 
-  const valid = date && start && items.length > 0;
+  const [discountPct,setDiscount]=useState(slot?.discountPct??0);
+  const servicePrice=items.length===1 ? prices.data?.find(p=>p.name===items[0])?.price ?? (items[0]===slot?.serviceItems[0]?slot?.servicePrice:null) ?? null : null;
+  const valid = date && start && items.length > 0 && (!end||end>start) && Number.isInteger(discountPct) && discountPct>=0 && discountPct<=99 && (!discountPct||!!servicePrice);
+
 
   const invalidate = () => {
     qc.invalidateQueries({ queryKey: ['dashboard'] });
@@ -61,8 +72,8 @@ export function SlotFormModal({ open, onClose, slot }: Props) {
 
   const save = useMutation({
     mutationFn: async () => {
-      if (editing) return api.slots.update(slot!.id, { date, startTime: start, endTime: end, serviceItems: items });
-      return api.slots.create({ date, startTime: start, endTime: end, serviceItems: items, notify: true });
+      if (editing) return api.slots.update(slot!.id, { date, startTime: start, endTime: end, serviceItems: items,servicePrice,discountPct });
+      return api.slots.create({ date, startTime: start, endTime: end, serviceItems: items,servicePrice,discountPct, notify: true });
     },
     // 중복 방지: mutation onSuccess = 서버 성공 응답 1건당 1회(진행 중엔 버튼 disabled).
     onSuccess: (saved) => {
@@ -89,7 +100,7 @@ export function SlotFormModal({ open, onClose, slot }: Props) {
     <Modal
       open={open}
       onClose={onClose}
-      title="빈자리 등록"
+      title={editing ? '빈자리 수정' : '빈자리 등록'}
       footer={
         <div className="flex items-center gap-2">
           {editing && (
@@ -155,7 +166,7 @@ export function SlotFormModal({ open, onClose, slot }: Props) {
         <div>
           <label className="field-label">시술 항목 <span className="text-brand-500">*</span></label>
           <div className="flex flex-wrap gap-2">
-            {SERVICES.map((s) => (
+            {services.map((s) => (
               <button key={s} type="button" className={cn('chip', items.includes(s) && 'on')} onClick={() => toggleItem(s)}>
                 {s}
               </button>
@@ -163,6 +174,13 @@ export function SlotFormModal({ open, onClose, slot }: Props) {
           </div>
         </div>
 
+        <div>
+          <label className="field-label">핫딜 할인율 (%) · 0이면 일반 빈자리
+            <input type="number" min={0} max={99} value={discountPct||''} placeholder="0" onChange={e=>setDiscount(Number(e.target.value))} className="mt-2 w-full rounded-xl border bg-transparent p-3"/>
+          </label>
+          {servicePrice?<div className="mt-2 font-semibold">{servicePrice.toLocaleString()}원 → {Math.round(servicePrice*(100-discountPct)/100).toLocaleString()}원</div>:<div className="mt-2 text-xs">할인은 가격을 등록한 시술 한 개를 선택하면 적용할 수 있어요.</div>}
+          {discountPct>0&&<div className="mt-2 text-xs">해당 날짜에 시작 시간 전까지 파트너샵의 공개 사진과 함께 표시돼요. 네이버 예약 가격도 확인해 주세요.</div>}
+        </div>
         {err && <p className="text-sm text-brand-600">{err}</p>}
       </div>
     </Modal>

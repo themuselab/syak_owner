@@ -1,4 +1,11 @@
-const BASE = '/api/v1';
+if (location.pathname === '/dashboard' && new URLSearchParams(location.search).get('mode')==='member') {
+  sessionStorage.setItem('syak.owner.mode','member');
+  history.replaceState(history.state,'',location.pathname);
+}
+export const memberMode=sessionStorage.getItem('syak.owner.mode')==='member';
+const BASE = memberMode ? 'https://api.themuselab.kr/api/v1' : '/api/v1';
+let refreshing: Promise<boolean> | undefined;
+
 
 export class ApiError extends Error {
   constructor(public status: number, public code: string, message: string) {
@@ -6,12 +13,16 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+export async function request<T>(path: string, init?: RequestInit,retry=true): Promise<T> {
   const res = await fetch(`${BASE}${path}`, {
     ...init,
     credentials: 'include', // 인증은 HttpOnly 쿠키(syak_owner_*)
-    headers: { 'Content-Type': 'application/json', ...init?.headers },
+    headers: { 'Content-Type': 'application/json', ...(memberMode?{'X-Syak-Member':'1'}:{}), ...init?.headers },
   });
+  if(res.status===401 && retry && path.startsWith('/owner/') && !path.startsWith('/owner/auth/token') && !path.endsWith('/sign-out')){
+    refreshing ??=fetch(BASE+(memberMode?'/auth/token/refresh':'/owner/auth/token/refresh'),{credentials:'include',method:'POST'}).then(r=>r.ok).finally(()=>{refreshing=undefined});
+    if(await refreshing)return request(path,init,false);
+  }
   if (!res.ok) {
     const body = (await res.json().catch(() => ({}))) as { code?: string; message?: string };
     throw new ApiError(res.status, body.code ?? 'UNKNOWN', body.message ?? '오류가 발생했습니다');
@@ -20,7 +31,8 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return res.json() as Promise<T>;
 }
 
-export type Provider = 'kakao' | 'naver' | 'apple';
+export const providers = ['kakao', 'naver', 'apple'] as const;
+export type Provider = typeof providers[number];
 
 export const api = {
   auth: {
@@ -34,8 +46,8 @@ export const api = {
         method: 'POST',
         body: JSON.stringify({ code, redirect_uri: redirectUri, ...(state ? { state } : {}) }),
       }),
-    me: () => request<OwnerMe>('/owner/auth/me'),
-    logout: () => request<void>('/owner/auth/sign-out', { method: 'POST' }),
+    me: () => memberMode ? request<OwnerMe>('/owner/auth/member',{method:'POST'}) : request<OwnerMe>('/owner/auth/me'),
+    logout: () => memberMode ? Promise.resolve(sessionStorage.removeItem('syak.owner.mode')) : request<void>('/owner/auth/sign-out', { method: 'POST' }),
     linkByCode: (code: string) =>
       request<{ shopId: string }>('/owner/auth/code', {
         method: 'POST', body: JSON.stringify({ code: code.trim().toUpperCase() }),
@@ -95,6 +107,7 @@ export interface InquiryInput {
 
 export type SlotStatus = 'waiting' | 'notified' | 'reserved' | 'expired';
 export interface OwnerSlot {
+  servicePrice?:number|null; discountPct?:number;
   id: number;
   shopId: string;
   date: string;
@@ -110,9 +123,11 @@ export interface OwnerSlot {
   createdAt: string;
 }
 export interface CreateSlotInput {
+  servicePrice?:number|null; discountPct?:number;
   date: string; startTime: string; endTime?: string | null; serviceItems?: string[]; notify?: boolean;
 }
 export interface UpdateSlotInput {
+  servicePrice?:number|null; discountPct?:number;
   date?: string; startTime?: string; endTime?: string | null; serviceItems?: string[];
 }
 

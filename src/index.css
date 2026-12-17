@@ -90,3 +90,16 @@
     @apply pointer-events-none absolute rounded-full blur-3xl opacity-60 animate-blob-float;
   }
 }
+
+@media (max-width: 740px) {
+  .owner-slot-history {display:block;min-width:0}
+  .owner-slot-history thead {position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+  .owner-slot-history tbody {display:block}
+  .owner-slot-history tr {display:grid;grid-template-columns:1fr auto;gap:8px;padding:16px 0}
+  .owner-slot-history td {padding:0;overflow-wrap:anywhere;min-width:0}
+  .owner-slot-history td:nth-child(2) {display:none}
+  .owner-slot-history td:nth-child(3) {grid-column:1;grid-row:2}
+  .owner-slot-history td:nth-child(4) {grid-column:1/-1;grid-row:3}
+  .owner-slot-history td:nth-child(5) {grid-column:2;grid-row:1}
+  .owner-slot-history td:last-child {grid-column:1/-1;grid-row:4}
+}
