@@ -1,4 +1,5 @@
-.partner {
+.partner,
+.landing {
   --partner-canvas: #212529;
   --partner-ink: #f8f9fa;
   --partner-raised: #343a40;

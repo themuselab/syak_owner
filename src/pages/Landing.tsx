@@ -1,15 +1,22 @@
 import { useEffect } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Bell, ArrowRight, CalendarClock, BellRing, CheckCircle2 } from 'lucide-react';
-import { OnboardHeader } from '@/components/OnboardHeader';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Bell } from 'lucide-react';
 import { INQUIRY_FORM_URL, openInquiryForm } from '@/lib/inquiry';
 import { Logo } from '@/components/ui/Logo';
 import { track } from '@/lib/analytics';
+import './partner.css';
+import './landing.css';
 
 const STEPS = [
-  { n: 1, title: '빈자리를 등록하세요', desc: '취소·노쇼로 갑자기 빈 시술 시간을 30초 만에 등록해요.' },
-  { n: 2, title: '대기 고객을 찾아요', desc: '그 시술을 기다리던 근처 대기 고객을 syak이 자동으로 매칭해요.' },
-  { n: 3, title: '알림으로 알려드려요', desc: '매칭된 고객에게 취소석 알림을 보내고, 먼저 누른 분께 예약돼요.' },
+  { title: '빈자리를 올려요', desc: '날짜와 시간, 시술만 고르면 등록이 끝나요.' },
+  { title: '기다리던 손님을 찾아요', desc: '그 시간과 시술을 기다리던 근처 손님을 샥이 찾아요.' },
+  { title: '바로 알림이 가요', desc: '손님은 알림에서 매장을 확인하고 예약으로 이어져요.' },
+];
+
+const FEATURES = [
+  { title: '매장 조회', desc: '오늘과 최근 7일 동안 손님이 매장을 얼마나 봤는지 확인해요.' },
+  { title: '사진과 시술 가격', desc: '손님에게 보이는 포트폴리오와 가격을 직접 관리해요.' },
+  { title: '핫딜 빈자리', desc: '급하게 채우고 싶은 자리에는 할인율을 정해 올릴 수 있어요.' },
 ];
 
 export function Landing() {
@@ -20,139 +27,100 @@ export function Landing() {
     if (params.get('inquiry') === '1') { params.delete('inquiry'); setParams(params, { replace: true }); window.location.href = INQUIRY_FORM_URL; }
   }, [params, setParams]);
 
+  const actions = (place: 'hero' | 'bottom') => (
+    <div className="landing-actions">
+      <button className="landing-primary" onClick={() => { track('owner_cta_click', { placement: `${place}_start` }); nav('/login'); }}>
+        로그인하고 시작하기
+      </button>
+      <button className="landing-secondary" onClick={() => { track('owner_cta_click', { placement: `${place}_inquiry` }); openInquiryForm(place); }}>
+        도입 문의
+      </button>
+    </div>
+  );
+
   return (
-    <div className="relative min-h-screen bg-white">
-      {/* 상단 파스텔 배경 */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-[560px] overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-b from-brand-50 via-sky-50/40 to-white" />
-        <div className="auth-blob right-[-4%] top-[6%] h-72 w-72" style={{ background: 'radial-gradient(circle,#fbcfe8,transparent 70%)' }} />
-        <div className="auth-blob left-[8%] top-[24%] h-64 w-64" style={{ background: 'radial-gradient(circle,#bae6fd,transparent 70%)', animationDelay: '-8s' }} />
-      </div>
+    <div className="landing">
+      <header className="landing-wrap landing-top">
+        <Link to="/" aria-label="샥 사장님 홈" className="text-2xl"><Logo /></Link>
+        <button onClick={() => openInquiryForm('header')}>도입 문의</button>
+        <button className="landing-login" onClick={() => nav('/login')}>로그인</button>
+      </header>
 
-      <OnboardHeader onInquiry={() => openInquiryForm('header')} />
-
-      {/* Hero */}
-      <section className="relative mx-auto grid max-w-6xl items-center gap-10 px-5 pb-16 pt-8 md:grid-cols-2 md:px-8 md:pt-16">
-        <div>
-          <h1 className="text-4xl font-extrabold leading-tight tracking-tight text-ink md:text-5xl">
-            비어버린 자리,<br />그냥 두지 마세요
-          </h1>
-          <p className="mt-5 text-base leading-relaxed text-muted md:text-lg">
-            예약이 취소돼도 빈 시간을 그대로 두지 마세요.<br />
-            <Logo className="text-base md:text-lg" />이 그 시간을 기다리던 대기 고객에게 바로 알려드려요.
-          </p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <button className="btn-primary px-6 py-3.5 text-base" onClick={() => { track('owner_cta_click', { placement: 'hero_start' }); nav('/login'); }}>
-              시작하기 <ArrowRight className="h-4 w-4" />
-            </button>
-            <button className="btn-ghost px-6 py-3.5 text-base" onClick={() => { track('owner_cta_click', { placement: 'hero_inquiry' }); openInquiryForm('hero'); }}>
-              도입 문의
-            </button>
+      <main>
+        <section className="landing-wrap landing-hero">
+          <div>
+            <h1>비어버린 자리,<br />그냥 두지 마세요</h1>
+            <p>예약이 취소된 시간을 올리면, 그 시간을 기다리던 근처 손님에게 샥이 바로 알려드려요.</p>
+            {actions('hero')}
           </div>
-        </div>
+          <PortalPreview />
+        </section>
 
-        {/* 취소석 알림 미리보기 카드 */}
-        <div className="relative">
-          <div className="card mx-auto max-w-sm p-5 shadow-pop">
-            <div className="flex items-center gap-2 text-brand-600">
-              <Bell className="h-4 w-4" />
-              <span className="text-sm font-bold">취소석 알림</span>
-            </div>
-            <div className="mt-4 rounded-xl bg-brand-50/60 p-4">
-              <p className="text-sm font-semibold text-ink">오늘 15:00–16:30 젤네일</p>
-              <p className="mt-1 text-xs text-muted">청담 · 원컬러 / 이달의 아트 가능</p>
-              <p className="mt-1 text-xs text-muted">대기 고객 3명에게 알림을 보냈어요</p>
-            </div>
-            <button className="btn-primary mt-4 w-full">예약하기</button>
-          </div>
-        </div>
-      </section>
+        <section className="landing-wrap landing-block">
+          <h2>빈자리만 올리면, 나머지는 샥이 <em>삭-</em></h2>
+          <ol className="landing-steps">
+            {STEPS.map((s, i) => (
+              <li key={s.title}>
+                <span aria-hidden="true">{i + 1}</span>
+                <h3>{s.title}</h3>
+                <p>{s.desc}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
 
-      {/* HOW IT WORKS */}
-      <section className="mx-auto max-w-6xl px-5 py-16 md:px-8">
-        <p className="text-center text-xs font-bold tracking-widest text-brand-500">HOW IT WORKS</p>
-        <h2 className="mt-2 text-center text-2xl font-extrabold text-ink md:text-3xl">
-          빈자리만 등록하면, 나머지는 <Logo className="text-2xl md:text-3xl" />이 삭-
-        </h2>
-        <div className="mt-10 grid gap-4 md:grid-cols-3">
-          {STEPS.map((s) => (
-            <div key={s.n} className="card p-6">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-50 text-sm font-bold text-brand-600">
-                {s.n}
-              </div>
-              <h3 className="mt-4 text-base font-bold text-ink">{s.title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-muted">{s.desc}</p>
-            </div>
-          ))}
-        </div>
-      </section>
+        <section className="landing-wrap landing-block">
+          <h2>매장 관리도 한곳에서</h2>
+          <dl className="landing-features">
+            {FEATURES.map((f) => (
+              <div key={f.title}><dt>{f.title}</dt><dd>{f.desc}</dd></div>
+            ))}
+          </dl>
+        </section>
 
-      {/* 하단 CTA 배너 */}
-      <section className="mx-auto max-w-6xl px-5 pb-20 md:px-8">
-        <div className="relative overflow-hidden rounded-3xl border border-line bg-gradient-to-br from-brand-50 via-white to-sky-50 p-10 text-center shadow-soft">
-          <div className="auth-blob left-[-6%] bottom-[-30%] h-64 w-64" style={{ background: 'radial-gradient(circle,#f9a8d4,transparent 70%)' }} />
-          <div className="auth-blob right-[-4%] top-[-30%] h-56 w-56" style={{ background: 'radial-gradient(circle,#bae6fd,transparent 70%)', animationDelay: '-6s' }} />
-          <h2 className="relative text-2xl font-extrabold text-ink md:text-3xl">
-            버려지는 예약시간을,<br className="sm:hidden" /> 오늘의 매출로
-          </h2>
-          <div className="relative mt-6 flex flex-wrap justify-center gap-3">
-            <button className="btn-primary px-6 py-3.5 text-base" onClick={() => { track('owner_cta_click', { placement: 'bottom_start' }); nav('/login'); }}>
-              로그인하고 시작
-            </button>
-            <button className="btn-ghost px-6 py-3.5 text-base" onClick={() => { track('owner_cta_click', { placement: 'bottom_inquiry' }); openInquiryForm('bottom'); }}>
-              살펴보기
-            </button>
-          </div>
-        </div>
-      </section>
+        <section className="landing-wrap landing-block landing-end">
+          <h2>버려지는 예약 시간을, 오늘의 매출로</h2>
+          {actions('bottom')}
+        </section>
+      </main>
 
-      <LandingFooter />
-
+      <footer className="landing-wrap landing-foot">
+        <nav aria-label="하단 메뉴">
+          <a href="/guide/">노쇼·빈자리 가이드</a>
+          <a href="https://www.themuselab.kr/terms">이용약관</a>
+          <a href="https://www.themuselab.kr/privacy">개인정보처리방침</a>
+        </nav>
+        <small>© 2026 Muse Lab Inc.</small>
+      </footer>
     </div>
   );
 }
 
-// href 있는 항목만 링크. 사장님 가이드(/guide/, 정적 페이지)는 검색 유입용이라 링크로 연결.
-const FOOTER_COLS: { title: string; items: (string | { label: string; href: string })[] }[] = [
-  { title: '제품', items: ['빈자리 등록', '취소석 알림', '대기 매칭'] },
-  { title: '지원', items: ['도입 문의', { label: '노쇼·빈자리 가이드', href: '/guide/' }, '고객센터'] },
-  { title: '회사', items: ['소개', '블로그'] },
-  { title: '문의', items: ['이용약관', '개인정보'] },
-];
-
-const HOW_ICONS = [CalendarClock, BellRing, CheckCircle2];
-
-function LandingFooter() {
+/** 로그인 뒤 만나는 사장님 홈(PartnerHome)을 줄여 보여주는 예시. 값은 실제 매장 데이터가 아니다. */
+function PortalPreview() {
+  const bars = [18, 24, 15, 29, 33, 26, 42];
   return (
-    <footer className="border-t border-line bg-white">
-      <div className="mx-auto max-w-6xl px-5 py-12 md:px-8">
-        <div className="grid grid-cols-2 gap-8 md:grid-cols-4">
-          {FOOTER_COLS.map((col, i) => {
-            const Icon = HOW_ICONS[i % HOW_ICONS.length];
-            return (
-              <div key={col.title}>
-                <div className="flex items-center gap-1.5 text-sm font-bold text-ink">
-                  <Icon className="h-3.5 w-3.5 text-brand-400" /> {col.title}
-                </div>
-                <ul className="mt-3 space-y-2">
-                  {col.items.map((it) =>
-                    typeof it === 'string' ? (
-                      <li key={it} className="text-sm text-muted hover:text-ink cursor-pointer">{it}</li>
-                    ) : (
-                      <li key={it.label} className="text-sm text-muted hover:text-ink">
-                        <a href={it.href}>{it.label}</a>
-                      </li>
-                    ),
-                  )}
-                </ul>
-              </div>
-            );
-          })}
-        </div>
-        <div className="mt-10 border-t border-line pt-6 text-xs text-faint">
-          © 2026 Muse Lab Inc. · 이용약관 · 개인정보처리방침
-        </div>
+    <figure className="landing-preview">
+      <figcaption>예시 화면</figcaption>
+      <div className="landing-shop">
+        <span className="landing-round">샥</span>
+        <div><strong>샥네일</strong><small className="ok">● 매장 연결 완료</small></div>
+        <span className="landing-round bell"><Bell size={20} aria-hidden="true" /><i /></span>
       </div>
-    </footer>
+      <strong className="landing-count">오늘 매장 조회 <em>42회</em></strong>
+      <div className="partner-chart" aria-hidden="true">
+        {bars.map((v, i) => (
+          <div key={i}>{v}<div style={{ height: v * 1.6, backgroundColor: v === 42 ? 'var(--pink)' : 'var(--partner-line)' }} /></div>
+        ))}
+      </div>
+      <div className="landing-slot">
+        <div><strong>15:00 – 16:30</strong><small>젤네일</small></div>
+        <span>알림 완료</span>
+      </div>
+      <div className="landing-slot">
+        <div><strong>18:00 – 19:00</strong><small>원컬러</small></div>
+        <span className="ok">예약 완료</span>
+      </div>
+    </figure>
   );
 }
