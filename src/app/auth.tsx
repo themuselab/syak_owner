@@ -1,7 +1,7 @@
 import { createContext, useContext, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Navigate, useLocation } from 'react-router-dom';
-import { api, ApiError, memberMode, type OwnerMe } from '@/lib/api';
+import { api, ApiError, memberMode, setActiveShop, type OwnerMe } from '@/lib/api';
 import { FullSpinner } from '@/components/ui/Spinner';
 
 interface AuthState {
@@ -10,6 +10,10 @@ interface AuthState {
   shopLinked: boolean;
   loading: boolean;
   refresh: () => Promise<void>;
+  /** 다른 매장으로 전환하고 마지막으로 본 매장으로 저장한다. */
+  openShop: (shopId: string) => Promise<void>;
+  /** 서버에서 이미 전환된 매장(방금 연동한 매장)을 화면에 반영한다. */
+  showShop: (shopId: string) => Promise<void>;
   logout: () => Promise<void>;
 }
 
@@ -41,6 +45,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         sessionStorage.removeItem('syak.owner.mode');
         location.replace('/login');
       }
+      setActiveShop(current?.shopId ?? null);
       return current;
     }, // 401 → 미로그인(null)
     retry: false,
@@ -56,11 +61,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     </main>;
   }
   const me = data ?? null;
+  // 이전 매장의 데이터를 지우고 화면을 새 매장으로 바꾼다. AppLayout은 매장이 바뀌면 새로 그린다.
+  const showShop = async (shopId: string) => {
+    await qc.cancelQueries();
+    setActiveShop(shopId);
+    qc.removeQueries({ predicate: (q) => q.queryKey[0] !== ownerKey[0] });
+    qc.setQueryData<OwnerMe | null>(ownerKey, (prev) => prev && { ...prev, shopId });
+  };
   const value: AuthState = {
     me,
     isAuthed: !!me,
     shopLinked: !!me?.shopId,
     loading: isLoading,
+    showShop,
+    openShop: async (shopId) => {
+      await api.shops.select(shopId);
+      await showShop(shopId);
+    },
     refresh: async () => {
       // An anonymous lookup started before the OAuth callback may still be in flight.
       await qc.cancelQueries({ queryKey: ownerKey });
@@ -75,6 +92,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           return;
         }
       }
+      setActiveShop(null);
       qc.clear();
       location.replace('/login');
     },

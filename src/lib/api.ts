@@ -6,6 +6,9 @@ if (location.pathname === '/dashboard' && new URLSearchParams(location.search).g
 export const memberMode=sessionStorage.getItem('syak.owner.mode')==='member';
 const BASE = memberMode ? 'https://api.themuselab.kr/api/v1' : '/api/v1';
 let refreshing: Promise<boolean> | undefined;
+// 이 탭이 보고 있는 매장. 다른 탭에서 매장을 바꿔도 이 탭의 요청은 화면에 보이는 매장으로 간다.
+let activeShop: string | null = null;
+export function setActiveShop(shopId: string | null) { activeShop = shopId; }
 
 
 export class ApiError extends Error {
@@ -18,7 +21,7 @@ export async function request<T>(path: string, init?: RequestInit,retry=true): P
   const res = await fetch(`${BASE}${path}`, {
     ...init,
     credentials: 'include', // 인증은 HttpOnly 쿠키(syak_owner_*)
-    headers: { 'Content-Type': 'application/json', ...(memberMode?{'X-Syak-Member':'1'}:{}), ...init?.headers },
+    headers: { 'Content-Type': 'application/json', ...(memberMode?{'X-Syak-Member':'1'}:{}), ...(activeShop?{'X-Syak-Shop':activeShop}:{}), ...init?.headers },
   });
   // OAuth authorization codes are single-use. Only retry protected requests.
   if (res.status === 401 && retry && path.startsWith('/owner/') &&
@@ -59,7 +62,7 @@ export const api = {
     me: () => memberMode ? request<OwnerMe>('/owner/auth/member',{method:'POST'}) : request<OwnerMe>('/owner/auth/me'),
     logout: () => memberMode ? Promise.resolve(sessionStorage.removeItem('syak.owner.mode')) : request<void>('/owner/auth/sign-out', { method: 'POST' }),
     linkByCode: (code: string) =>
-      request<{ shopId: string }>('/owner/auth/code', {
+      request<LinkedShop>('/owner/auth/code', {
         method: 'POST', body: JSON.stringify({ code: code.trim().toUpperCase() }),
       }),
   },
@@ -67,6 +70,12 @@ export const api = {
   inquiry: {
     submit: (input: InquiryInput) =>
       request<{ ok: true }>('/inquiries', { method: 'POST', body: JSON.stringify(input) }),
+  },
+
+  shops: {
+    list: () => request<{ shops: OwnerShop[]; currentShopId: string | null }>('/owner/shops'),
+    select: (shopId: string) =>
+      request<{ shopId: string }>(`/owner/shops/${encodeURIComponent(shopId)}/select`, { method: 'POST' }),
   },
 
   dashboard: {
@@ -117,6 +126,8 @@ export const api = {
 
 // ── Types ────────────────────────────────────────────────────────
 export interface OwnerMe { id: string; shopId: string | null; }
+export interface LinkedShop { shopId: string; name: string; address: string | null; }
+export interface OwnerShop extends LinkedShop { imageUrl: string | null; }
 export interface LoginRes {
   owner: { id: string; nickname: string | null; shopId: string | null };
   shopLinked: boolean;
@@ -164,7 +175,7 @@ export interface DashboardRes {
 
 export type OwnerNotifKind = 'dispatched' | 'reserved' | 'expired';
 export interface OwnerNotif {
-  id: string; kind: OwnerNotifKind; title: string; body: string;
+  id: string; shopId: string; shopName: string | null; kind: OwnerNotifKind; title: string; body: string;
   readAt: string | null; createdAt: string;
 }
 

@@ -1,7 +1,7 @@
 import { Suspense, lazy } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { AuthProvider, RequireAuth, RedirectIfReady } from '@/app/auth';
+import { AuthProvider, RequireAuth, RedirectIfReady, useAuth } from '@/app/auth';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { PageSpinner } from '@/components/ui/Spinner';
 import { Landing } from '@/pages/Landing';
@@ -32,6 +32,11 @@ const Settings = lazy(() => import('@/pages/Settings').then((m) => ({ default: m
 
 const page = (el: React.ReactNode) => <Suspense fallback={<PageSpinner />}>{el}</Suspense>;
 
+/** 매장을 바꾸면 입력 중이던 폼과 열린 창까지 새로 그려 이전 매장의 내용이 남지 않게 한다. */
+function ShopLayout() {
+  return <AppLayout key={useAuth().me?.shopId} />;
+}
+
 export function App() {
   return (
     <QueryClientProvider client={qc}>
@@ -44,7 +49,7 @@ export function App() {
             <Route path="/apply" element={<RequireAuth>{page(<Apply />)}</RequireAuth>} />
             <Route path="/link" element={<RequireAuth><LinkCode /></RequireAuth>} />
 
-            <Route element={<RequireAuth needShop><AppLayout /></RequireAuth>}>
+            <Route element={<RequireAuth needShop><ShopLayout /></RequireAuth>}>
               <Route path="/dashboard" element={page(<PartnerHome />)} />
               <Route path="/manage" element={page(<Manage />)} />
               <Route path="/portfolio" element={page(<ShopPortfolio />)} />

@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Logo } from '@/components/ui/Logo';
 import { NotificationsDropdown } from './NotificationsDropdown';
 import { ProfileMenu } from './ProfileMenu';
+import { ShopSwitcher } from './ShopSwitcher';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/utils';
 
@@ -68,6 +69,7 @@ export function AppLayout() {
       </header>
 
       <main className="mx-auto max-w-5xl px-4 py-6 md:px-6 md:py-8">
+        <div className="mb-4 text-ink"><ShopSwitcher /></div>
         <Outlet />
       </main>
     </div>
