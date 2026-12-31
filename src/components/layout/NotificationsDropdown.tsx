@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query';
-import { api } from '@/lib/api';
+import { useAuth } from '@/app/auth';
+import { api, type OwnerNotif } from '@/lib/api';
 import { NOTIF_KIND } from '@/lib/slot';
 import { fmtRelative } from '@/lib/utils';
 import { Spinner } from '@/components/ui/Spinner';
@@ -8,13 +9,18 @@ import { Spinner } from '@/components/ui/Spinner';
 export function NotificationsDropdown({ onClose }: { onClose: () => void }) {
   const qc = useQueryClient();
   const ref = useRef<HTMLDivElement>(null);
+  const { me, openShop } = useAuth();
+  // 다른 매장의 알림을 누르면 그 매장으로 바꾼다. 연동이 풀린 매장이면 그대로 둔다.
+  const open = useMutation({
+    mutationFn: async (n: OwnerNotif) => {
+      if (!n.readAt) await api.notifications.markRead(n.id).catch(() => undefined);
+      if (n.shopId && n.shopId !== me?.shopId) await openShop(n.shopId);
+      else await qc.invalidateQueries({ queryKey: ['owner-notifications'] });
+    },
+  });
   const { data, isLoading } = useQuery({
     queryKey: ['owner-notifications'],
     queryFn: api.notifications.list,
-  });
-  const markRead = useMutation({
-    mutationFn: api.notifications.markRead,
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['owner-notifications'] }),
   });
 
   useEffect(() => {
@@ -47,14 +53,16 @@ export function NotificationsDropdown({ onClose }: { onClose: () => void }) {
             return (
               <button
                 key={n.id}
-                onClick={() => !n.readAt && markRead.mutate(n.id)}
+                disabled={open.isPending}
+                onClick={() => open.mutate(n)}
                 className={`flex w-full flex-col items-start gap-1 border-b border-line px-4 py-3 text-left transition-colors hover:bg-zinc-50 ${n.readAt ? '' : 'bg-brand-50/30'}`}
               >
                 <div className="flex items-center gap-1.5">
                   <span className={`h-1.5 w-1.5 rounded-full ${meta.dot}`} />
                   <span className="text-sm font-bold text-ink">{n.title}</span>
                 </div>
-                <p className="text-sm text-muted">{n.body}</p>
+                {n.shopName && <span className="text-xs font-medium text-muted">{n.shopName}</span>}
+                <div className="text-sm text-muted">{n.body}</div>
                 <span className="text-xs text-faint">{fmtRelative(n.createdAt)}</span>
               </button>
             );

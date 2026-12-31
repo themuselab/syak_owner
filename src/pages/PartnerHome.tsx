@@ -6,6 +6,7 @@ import { api } from '@/lib/api';
 import { SLOT_STATUS, timeRange } from '@/lib/slot';
 import { SlotFormModal } from '@/components/SlotFormModal';
 import { NotificationsDropdown } from '@/components/layout/NotificationsDropdown';
+import { ShopSwitcher } from '@/components/layout/ShopSwitcher';
 import { PartnerPage } from '@/components/layout/PartnerPage';
 
 export default function PartnerHome() {
@@ -44,17 +45,14 @@ export default function PartnerHome() {
   return (
     <PartnerPage>
       <header>
-        <Link to="/settings" className="portrait">
+        <Link to="/settings" className="portrait" aria-label="계정 설정">
           {profile.data?.profileImage ? (
             <img alt="" src={profile.data.profileImage} />
           ) : (
             shop.data?.name.slice(0, 1)
           )}
         </Link>
-        <Link to="/settings">
-          <strong>{shop.data?.name || '내 샵'}</strong>
-          <small className="approved">● 매장 연결 완료</small>
-        </Link>
+        <ShopSwitcher />
         <button
           className="notice"
           aria-label="알림"
