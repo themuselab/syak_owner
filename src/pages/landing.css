@@ -20,6 +20,8 @@
 .landing-actions button:hover { filter: brightness(1.12); }
 .landing-primary { background: var(--pink); color: var(--partner-white); }
 .landing-secondary { background: var(--partner-raised); }
+@media (max-width: 480px) { .landing-actions button { flex: 1 0 100%; } }
+.landing-actions .landing-note { flex-basis: 100%; margin-top: 4px; font-size: 14px; color: var(--partner-muted); }
 
 .landing-preview { width: 100%; max-width: 400px; margin: 0 auto; padding: 20px; border: 1px solid var(--edge); border-radius: 18px; }
 .landing-preview figcaption { font-size: 12px; color: var(--partner-muted); margin-bottom: 14px; }

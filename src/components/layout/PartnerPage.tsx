@@ -20,7 +20,7 @@ export function PartnerAuthPage({ children }: Props) {
       <div className="partner-auth">
         <header>
           <Link to="/" aria-label="샥 홈" className="text-2xl"><Logo /></Link>
-          <button className="ml-auto text-sm" onClick={() => openInquiryForm('login_header')}>도입 문의</button>
+          <button className="ml-auto text-sm" onClick={() => openInquiryForm('login_header')}>파트너 도입 문의</button>
         </header>
         <div className="m-auto w-full max-w-sm py-10">{children}</div>
       </div>

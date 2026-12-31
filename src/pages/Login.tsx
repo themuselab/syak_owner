@@ -10,7 +10,7 @@ export function Login() {
       <SocialLoginButtons />
       <div className="hint mt-7 text-center text-sm">
         매장 인증 코드를 잃어버리셨나요?{' '}
-        <button className="help font-semibold" onClick={() => openInquiryForm('login_lost_code')}>문의하기</button>
+        <button className="help font-semibold" onClick={() => openInquiryForm('login_lost_code')}>구글폼으로 문의하기</button>
       </div>
     </PartnerAuthPage>
   );

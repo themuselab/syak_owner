@@ -33,8 +33,9 @@ export function Landing() {
         로그인하고 시작하기
       </button>
       <button className="landing-secondary" onClick={() => { track('owner_cta_click', { placement: `${place}_inquiry` }); openInquiryForm(place); }}>
-        도입 문의
+        구글폼으로 도입 문의하기
       </button>
+      <p className="landing-note">파트너가 되고 싶으신가요? 구글폼을 남기시면 연락드려요.</p>
     </div>
   );
 
@@ -42,7 +43,7 @@ export function Landing() {
     <div className="landing">
       <header className="landing-wrap landing-top">
         <Link to="/" aria-label="샥 사장님 홈" className="text-2xl"><Logo /></Link>
-        <button onClick={() => openInquiryForm('header')}>도입 문의</button>
+        <button onClick={() => openInquiryForm('header')}>파트너 도입 문의</button>
         <button className="landing-login" onClick={() => nav('/login')}>로그인</button>
       </header>
 
