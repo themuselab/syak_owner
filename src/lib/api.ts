@@ -9,7 +9,7 @@ let refreshing: Promise<boolean> | undefined;
 
 
 export class ApiError extends Error {
-  constructor(public status: number, public code: string, message: string) {
+  constructor(public status: number, public code: string, message: string, public details?: unknown) {
     super(message);
   }
 }
@@ -34,8 +34,8 @@ export async function request<T>(path: string, init?: RequestInit,retry=true): P
     if (await refreshing) return request(path, init, false);
   }
   if (!res.ok) {
-    const body = (await res.json().catch(() => ({}))) as { code?: string; message?: string };
-    throw new ApiError(res.status, body.code ?? 'UNKNOWN', body.message ?? '오류가 발생했습니다');
+    const body = (await res.json().catch(() => ({}))) as { code?: string; message?: string; details?: unknown };
+    throw new ApiError(res.status, body.code ?? 'UNKNOWN', body.message ?? '오류가 발생했습니다', body.details);
   }
   if (res.status === 204) return undefined as T;
   return res.json() as Promise<T>;

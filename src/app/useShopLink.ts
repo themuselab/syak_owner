@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { CODE_LENGTH } from '@/components/CodeInput';
 import { useAuth } from '@/app/auth';
 import { api, ApiError } from '@/lib/api';
+import { linkError } from '@/lib/linkError';
 import { track } from '@/lib/analytics';
 
 export function useShopLink() {
@@ -25,6 +26,10 @@ export function useShopLink() {
   const link = useMutation({
     mutationFn: (value: string) => api.auth.linkByCode(value),
     retry: false,
+    onError: async (error) => {
+      // 다른 창에서 이미 연동한 경우: 상태를 다시 받아 매장 화면으로 보낸다.
+      if (error instanceof ApiError && error.code === 'SHOP_ALREADY_MINE') await refresh();
+    },
     onSuccess: async ({ shopId }) => {
       const p = { owner_id: me?.id, shop_id: shopId };
       track('verification_complete', p);
@@ -34,11 +39,20 @@ export function useShopLink() {
     },
   });
   const busy = link.isPending || link.isSuccess;
-  const err = link.error instanceof ApiError ? link.error.message
-    : link.error ? '코드 연동에 실패했어요. 다시 시도해주세요.' : null;
+  const err = link.error ? linkError(link.error) : null;
+
+  // 잠금이 풀리면 오류를 지워 바로 다시 입력할 수 있게 한다.
+  const lockedUntil = err?.lockedUntil;
+  const reset = link.reset;
+  useEffect(() => {
+    if (!lockedUntil) return;
+    const timer = setTimeout(() => { reset(); setCode(''); }, Math.max(0, lockedUntil - Date.now()));
+    return () => clearTimeout(timer);
+  }, [lockedUntil, reset]);
+  const locked = !!lockedUntil;
 
   function submit(value = code) {
-    if (!busy && value.length === CODE_LENGTH && !value.includes(' ')) link.mutate(value);
+    if (!busy && !locked && value.length === CODE_LENGTH && !value.includes(' ')) link.mutate(value);
   }
 
   function changeCode(value: string) {
@@ -46,5 +60,5 @@ export function useShopLink() {
     if (link.isError) link.reset();
   }
 
-  return { code, changeCode, submit, busy, err, otherAccount: logout };
+  return { code, changeCode, submit, busy, locked, err, otherAccount: logout };
 }
