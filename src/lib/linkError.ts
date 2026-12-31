@@ -30,7 +30,7 @@ export function linkError(error: unknown): LinkError {
     case 'PARTNER_CODE_USED':
       return { message: '이미 사용한 코드예요.', action: '재발급 요청' };
     case 'SHOP_TAKEN':
-      return { message: '다른 계정에 이미 연동된 매장이에요.', action: '문의하기' };
+      return { message: '다른 계정에 이미 연동된 매장이에요.', action: '구글폼으로 문의하기' };
     case 'SHOP_ALREADY_MINE':
       return { message: '이미 연동된 매장이에요.' };
     default:

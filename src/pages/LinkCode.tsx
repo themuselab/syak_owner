@@ -40,7 +40,7 @@ export function LinkCode() {
         </div>
       ) : (
         <div className="mt-3 text-center text-xs hint">
-          전달받은 코드가 없나요? <button onClick={() => openInquiryForm('link_code')} className="font-semibold help hover:underline">문의하기</button>
+          전달받은 코드가 없나요? <button onClick={() => openInquiryForm('link_code')} className="font-semibold help hover:underline">구글폼으로 문의하기</button>
         </div>
       )}
 
